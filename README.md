@@ -55,16 +55,15 @@ The optimizer minimizes **total annualized cost** (capital cost + tube-side pump
 ## Figures
 
 ### Baseline vs. Optimal Cost & Pressure Drop
-[figures/baseline_vs_optimal.png]
+![Baseline vs. Optimal Cost & Pressure Drop](figures/baseline_vs_optimal.png)
 
 ### Electricity Price Sensitivity ($0.05 – $0.30/kWh)
 A 20-point sweep evaluating how rising electricity prices shift the tradeoff between capital cost (heat-transfer area) and operating cost (pumping power).
 
-[figures/cost_sensitivity.png]
+![Electricity Price Sensitivity](figures/cost_sensitivity.png)
 
 ### Optimal Geometry & Pressure Drop Trends
-[figures/design_sensitivity.png]
-
+![ Optimal Geometry & Pressure Drop Trends](figures/design_sensitivity.png)
 
 ## Repository Structure
 
