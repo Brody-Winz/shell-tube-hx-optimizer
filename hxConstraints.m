@@ -1,18 +1,27 @@
-% HXCONSTRAINTS  Constraints for fmincon
+% HXCONSTRAINTS - Nonlinear constraints for fmincon: c <= 0, ceq == 0.
 function [c, ceq] = hxConstraints(x, p)
+    D_s = x(2);
+    N_t = x(3);
     D_o = x(4);
-    N_t = max(1, round(x(3)));
-    L = x(1);
 
-    A = N_t * pi * D_o * L;
-    U = calcU(x, p);
-    dTlm = calcLMTD(p.T_h_in, p.T_h_out, p.T_c_in, p.T_c_out);
+    [U, A] = calcU(x, p);
+    dP_t   = calcDP(x, p);
 
-    % Equality: calculated heat transfer must match required duty
-    ceq = (U * A * dTlm - p.Q_req) / p.Q_req;
+    % Equality: meet required heat duty
+    ceq = (U * A * p.dTlm - p.Q_req) / p.Q_req;
 
-    % Inequalities
-    dP = calcDP(x, p);
-    c(1) = dP - p.dP_max;                  % pressure drop limit
-    c(2) = p.dT_min - min(p.T_h_in  - p.T_c_out, p.T_h_out - p.T_c_in);  % min temperature approach
+    % Inequality 1: tube-side pressure drop limit
+    c1 = (dP_t - p.dP_max) / p.dP_max;
+
+    % Inequality 2: minimum temperature approach
+    dT_approach = min(p.T_h_in - p.T_c_out, p.T_h_out - p.T_c_in);
+    c2 = p.dT_min - dT_approach;
+
+    % Inequality 3: geometric shell diameter >= bundle diameter + clearance
+    % Triangular pitch, 1-pass correlation: D_bundle = D_o * (N_t / 0.319)^(1/2.142)
+    D_bundle = D_o * (N_t / 0.319)^(1 / 2.142);
+    D_s_min  = D_bundle + p.clear_s;
+    c3 = (D_s_min - D_s) / D_s_min;
+
+    c = [c1; c2; c3];
 end
