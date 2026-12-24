@@ -1,44 +1,87 @@
-function plotResults(x_opt, cost_opt, p)
-% PLOT_RESULTS  Visualize the optimized design.
+function plotResults(x0, x_opt, p, lb, ub, opts)
+% Generates comparison and electricity-price sensitivity plots.
 
-    L   = x_opt(1);
-    N_t = x_opt(3);
-    D_o = x_opt(4);
-    A   = N_t * pi * D_o * L;
+    % --- Figure 1: Baseline vs. Optimal Cost & Pressure Drop ---
+    [~, C_cap0, C_op0] = hxCost(x0, p);
+    [~, C_cap1, C_op1] = hxCost(x_opt, p);
+    dP0 = calcDP(x0, p) / 1000;
+    dP1 = calcDP(x_opt, p) / 1000;
 
-    % --- Cost breakdown ---
-    CRF          = (p.i_rate*(1+p.i_rate)^p.n_years) / ...
-                   ((1+p.i_rate)^p.n_years - 1);
-    cost_capital = CRF * p.C_unit * A;
-    cost_opex    = cost_opt - cost_capital;
+    figure('Name', 'Baseline vs Optimal Design', 'Color', 'w');
+    subplot(1, 2, 1);
+    bar(categorical({'Baseline (x0)', 'Optimal'}), ...
+        [C_cap0 C_op0; C_cap1 C_op1], 'stacked');
+    ylabel('Annualized Cost ($/yr)');
+    title('Cost Breakdown');
+    legend('Capital', 'Operating (Pumping)', 'Location', 'best');
+    grid on;
 
-    figure(1); clf;
-    pie([cost_capital, cost_opex], ...
-        {sprintf('Capital\n$%.0f/yr', cost_capital), ...
-         sprintf('Operating\n$%.0f/yr', cost_opex)});
-    title('Annual cost breakdown at optimum');
-    colormap([0.85 0.35 0.30; 0.22 0.54 0.85]);
+    subplot(1, 2, 2);
+    bar(categorical({'Baseline (x0)', 'Optimal'}), [dP0, dP1]);
+    hold on;
+    yline(p.dP_max/1000, 'r--', 'LineWidth', 1.5, 'Label', '50 kPa Limit');
+    ylabel('Pressure Drop (kPa)');
+    title('Tube-Side Pressure Drop');
+    grid on;
 
-    % --- Sensitivity: cost vs electricity price ---
-    elec_range = linspace(0.05, 0.30, 20);
-    costs = zeros(size(elec_range));
-    x0    = x_opt;
-    opts  = optimoptions('fmincon','Algorithm','sqp','Display','none');
-    lb    = [1.0, 0.2, 20, 0.012];
-    ub    = [8.0, 1.5, 500, 0.050];
+    % --- 20-Point Electricity Price Sensitivity Sweep ---
+    rates = linspace(0.05, 0.30, 20); % [$/kWh]
+    C_tot_s = zeros(size(rates));
+    C_cap_s = zeros(size(rates));
+    C_op_s  = zeros(size(rates));
+    L_s     = zeros(size(rates));
+    Nt_s    = zeros(size(rates));
+    dP_s    = zeros(size(rates));
 
-    for k = 1:length(elec_range)
-        p_temp           = p;
-        p_temp.elec_cost = elec_range(k) / 3600000;
-        [~, costs(k)]    = fmincon(@(x) hxCost(x, p_temp), x0, ...
-                           [], [], [], [], lb, ub, ...
-                           @(x) hxConstraints(x, p_temp), opts);
+    sweep_opts = optimoptions(opts, 'Display', 'off');
+    x_guess = x_opt;
+
+    for k = 1:numel(rates)
+        p_k = p;
+        p_k.elec_cost = rates(k) / 3.6e6;
+        [xk, ~, ef] = fmincon(@(x) hxCost(x, p_k), x_guess, [], [], [], [], ...
+                              lb, ub, @(x) hxConstraints(x, p_k), sweep_opts);
+        if ef > 0
+            x_guess = xk;
+        end
+        [C_tot_s(k), C_cap_s(k), C_op_s(k)] = hxCost(xk, p_k);
+        L_s(k)  = xk(1);
+        Nt_s(k) = xk(3);
+        dP_s(k) = calcDP(xk, p_k) / 1000;
     end
 
-    figure(2); clf;
-    plot(elec_range, costs, 'b-o', 'LineWidth', 2, 'MarkerSize', 5);
-    xlabel('Electricity price ($/kWh)');
-    ylabel('Optimal annual cost ($/yr)');
-    title('Sensitivity to electricity price');
+    % --- Figure 2: Cost Sensitivity ---
+    figure('Name', 'Electricity Price Sensitivity', 'Color', 'w');
+    plot(rates, C_tot_s, 'k-o', 'LineWidth', 1.8, 'MarkerSize', 5); hold on;
+    plot(rates, C_cap_s, 'b--s', 'LineWidth', 1.4, 'MarkerSize', 4);
+    plot(rates, C_op_s,  'r--^', 'LineWidth', 1.4, 'MarkerSize', 4);
+    xlabel('Electricity Price ($/kWh)');
+    ylabel('Annualized Cost ($/yr)');
+    title('Optimal Cost vs. Electricity Price (420 kW Duty)');
+    legend('Total Cost', 'Capital Cost', 'Pumping Cost', 'Location', 'northwest');
+    grid on;
+
+    % --- Figure 3: Optimal Geometry & Pressure Drop Trends ---
+    figure('Name', 'Optimal Design Sensitivity', 'Color', 'w');
+    subplot(1, 3, 1);
+    plot(rates, L_s, 'b-o', 'LineWidth', 1.5);
+    xlabel('Electricity Price ($/kWh)');
+    ylabel('Tube Length L (m)');
+    title('Optimal Length');
+    grid on;
+
+    subplot(1, 3, 2);
+    plot(rates, Nt_s, 'm-o', 'LineWidth', 1.5);
+    xlabel('Electricity Price ($/kWh)');
+    ylabel('Tube Count N_t');
+    title('Optimal Tube Count');
+    grid on;
+
+    subplot(1, 3, 3);
+    plot(rates, dP_s, 'r-o', 'LineWidth', 1.5); hold on;
+    yline(p.dP_max/1000, 'k--', 'LineWidth', 1.2);
+    xlabel('Electricity Price ($/kWh)');
+    ylabel('Pressure Drop (kPa)');
+    title('Optimal Pressure Drop');
     grid on;
 end
