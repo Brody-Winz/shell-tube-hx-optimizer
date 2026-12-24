@@ -65,6 +65,7 @@ A 20-point sweep evaluating how rising electricity prices shift the tradeoff bet
 ### Optimal Geometry & Pressure Drop Trends
 [figures/design_sensitivity.png]
 
+
 ## Repository Structure
 
 ```text
