@@ -84,4 +84,9 @@ function plotResults(x0, x_opt, p, lb, ub, opts)
     ylabel('Pressure Drop (kPa)');
     title('Optimal Pressure Drop');
     grid on;
+
+    if ~exist('figures', 'dir'); mkdir('figures'); end
+    saveas(figure(1), fullfile('figures', 'baseline_vs_optimal.png'));
+    saveas(figure(2), fullfile('figures', 'cost_sensitivity.png'));
+    saveas(figure(3), fullfile('figures', 'design_sensitivity.png'));
 end
