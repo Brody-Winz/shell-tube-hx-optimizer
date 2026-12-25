@@ -9,8 +9,8 @@ The optimizer minimizes **total annualized cost** (capital cost + tube-side pump
 | Parameter | Value |
 | :--- | :--- |
 | Required Heat Duty ($Q_{\text{req}}$) | 420.0 kW |
-| Hot Side ($\dot{m}_h$, $T_{\text{in}} \to T_{\text{out}}$) | 2.0 kg/s, 120 °C → 70 °C |
-| Cold Side ($\dot{m}_c$, $T_{\text{in}} \to T_{\text{out}}$) | 2.5 kg/s, 20 °C → 60 °C |
+| Hot Side (m&#775;<sub>h</sub>, T<sub>in</sub> → T<sub>out</sub>) | 2.0 kg/s, 120 °C → 70 °C |
+| Cold Side (m&#775;<sub>c</sub>, T<sub>in</sub> → T<sub>out</sub>) | 2.5 kg/s, 20 °C → 60 °C |
 | Log Mean Temperature Difference ($\Delta T_{\text{lm}}$) | 54.85 °C |
 | Max Tube-Side Pressure Drop ($\Delta P_{\max}$) | 50 kPa |
 | Min Temperature Approach ($\Delta T_{\min}$) | 10 °C |
